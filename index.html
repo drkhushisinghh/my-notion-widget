@@ -1,0 +1,293 @@
+
+<style>
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;padding:1rem 0 0}
+.tab{padding:7px 14px;border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-secondary);font-size:12px;font-weight:500;cursor:pointer;background:var(--color-background-primary);color:var(--color-text-secondary);transition:all .15s;line-height:1.4;text-align:center}
+.tab.active{color:var(--color-text-primary);border-color:var(--color-border-primary);background:var(--color-background-secondary)}
+.tab-role{display:block;font-size:10px;font-weight:400;opacity:.65;margin-top:1px}
+.week-block{margin-bottom:8px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden}
+.week-header{padding:10px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;background:var(--color-background-secondary);user-select:none}
+.week-label{font-size:11px;font-weight:500;padding:3px 10px;border-radius:20px;white-space:nowrap}
+.week-theme{font-size:12px;color:var(--color-text-secondary);flex:1}
+.week-toggle{font-size:10px;color:var(--color-text-tertiary);flex-shrink:0}
+.days-container{display:none}
+.days-container.open{display:block}
+.day-row{padding:9px 14px;border-top:0.5px solid var(--color-border-tertiary);display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:start}
+.day-num{font-size:11px;font-weight:500;color:var(--color-text-tertiary);padding-top:3px;white-space:nowrap}
+.day-tasks{list-style:none;margin:0;padding:0}
+.day-tasks li{font-size:12px;color:var(--color-text-primary);padding:3px 0 2px;line-height:1.55;display:flex;gap:6px;align-items:baseline}
+.day-tasks li::before{content:"→";color:var(--color-text-tertiary);flex-shrink:0;font-size:11px}
+.badge{font-size:10px;font-weight:500;padding:1px 7px;border-radius:10px;flex-shrink:0;margin-left:4px;white-space:nowrap}
+.b-key{background:var(--color-background-warning);color:var(--color-text-warning)}
+.b-high{background:var(--color-background-danger);color:var(--color-text-danger)}
+</style>
+
+<div style="padding:0 0 1rem">
+  <div class="tabs" id="tabs"></div>
+  <div id="content"></div>
+</div>
+
+<script>
+const W = ['var(--color-text-danger)','var(--color-text-warning)','var(--color-text-info)','var(--color-text-success)'];
+const WB = ['var(--color-background-danger)','var(--color-background-warning)','var(--color-background-info)','var(--color-background-success)'];
+
+const members = [
+{id:'kabir',name:'Kabir',role:'Founder & Lead',weeks:[
+{num:1,days:'1–7',theme:'Foundation & infrastructure',d:[
+{day:'Day 1',t:['Full team briefing call — all 4 core + all mentors — roles, the 30-day plan, what success looks like [KEY]','Finalize pricing architecture: ₹3,999 founder / ₹4,499 early bird / ₹5,499 standard','Compile WhatsApp broadcast list from every FMGE-adjacent contact you have ever had','Set up Razorpay payment link for the program — this must be ready before any call']},
+{day:'Day 2',t:['Record your 15-min founder video: who you are, why Synapto exists, what makes it different — raw, unproduced [PRIORITY]','Write the 3-question intake form (Google Form): current prep stage, biggest blocker, why mentorship','Set up Synapto Instagram bio, link-in-bio, and 4 Highlights structure']},
+{day:'Day 3',t:['Join 15–20 active FMGE Telegram groups — track each in a spreadsheet (name, members, activity level)','Answer 3–5 questions across groups today — no mention of Synapto, just be the most helpful person','Send first WhatsApp broadcast to full list: free subject roadmap PDF (Farhad creates content)']},
+{day:'Day 4',t:['15-min individual briefing calls with each mentor — confirm availability April–December, explain their distribution role','Share mentor personal outreach script with each mentor — personalize it, don\'t make it a copy-paste','Begin FMA recruitment: post in medical communities, ask mentors if they know suitable people']},
+{day:'Day 5',t:['Personal DM to 25 warm WhatsApp contacts — question opener only, no pitch at all','Post 3–4 WhatsApp statuses today — study insight + "are you targeting FMGE December?" type','Review first content from Saket and Khushi — give specific, actionable feedback']},
+{day:'Day 6',t:['Finalize webinar date — target April 9–11. Set up Google Meet link. Add to all platforms.','Brief Farhad on webinar structure: 60-minute plan, what slides are needed by Day 13','Continue Telegram participation: 3–5 genuine answers across groups']},
+{day:'Day 7',t:['Weekly team review call — Saket: content metrics. Khushi: Telegram/WA. Farhad: resources ready?','Count: Telegram groups joined, warm contacts DM\'d, broadcast list total size, content posted','Set Week 2 goal: 60+ webinar registrations by Day 14']}
+]},
+{num:2,days:'8–14',theme:'Webinar push & FMA launch',d:[
+{day:'Day 8',t:['Start 8–10 calls per day — only warm WA contacts who responded this week [KEY]','After every call: write down every objection heard. This becomes your script refinement.','FMA shortlist: interview top 4–6 candidates today — select and brief by end of day']},
+{day:'Day 9',t:['FMA 2-hour onboarding session (Khushi runs, you join for 30 min): product, scripts, CRM sheet, objection handling','Outreach to faculty connects — call them personally and ask them to share the webinar to their student bases','Telegram: first-ever natural mention of Synapto in one external group — in context, not as an ad']},
+{day:'Day 10',t:['Personal DM to everyone who\'s engaged with Instagram content this week — Khushi sends you the list','Calls: 10–12 today — continue working warm pipeline, prioritize high-intent respondents','Webinar: finalize full agenda with Farhad. Brief mentors on attending and being introduced.']},
+{day:'Day 11',t:['Post your first personal message on the Synapto Telegram channel — founder\'s perspective on FMGE 2026','Brief each mentor: send the webinar invite to their personal network today — personal message, not broadcast','FMAs go live: supervise their first 10 outreach messages, give real-time feedback on tone']},
+{day:'Day 12',t:['Read first 20 FMA conversations — correct scripts, flag tone issues to Khushi immediately','Calls: 10–12 today','WhatsApp status: "Free FMGE webinar — [date]. Link in bio." + post it']},
+{day:'Day 13',t:['Send personal voice note to every webinar registrant so far — not a group message, personal [PRIORITY]','Calls: focus on anyone who registered for the webinar but hasn\'t booked a 1:1 call','Run through the webinar deck once with Farhad — identify any weak sections']},
+{day:'Day 14',t:['Week 2 review: webinar registration count, FMA conversations started, total calls done, students enrolled so far','Confirm all mentors attending webinar tomorrow, test all tech (mic, screen share, meet link)','Send final webinar reminder to all registrants via WhatsApp broadcast']}
+]},
+{num:3,days:'15–21',theme:'Enrollment push',d:[
+{day:'Day 15',t:['HOST WEBINAR — "FMGE Dec 2026: The 9-month plan no one tells you about" — 60 minutes [KEY]','Open founder\'s cohort at the end of the webinar: 20 seats at ₹3,999. Share payment link live on screen.','Immediately after: personal WA message to every attendee who didn\'t enroll that night']},
+{day:'Day 16',t:['Follow-up calls to all webinar attendees — split high-intent leads with FMAs based on quality','Enroll anyone who says yes immediately — payment link within 5 minutes of verbal yes','Ask your 5 free-seed students for their first 30-second voice note testimonial today']},
+{day:'Day 17',t:['Calls: 10–15/day — only intake-form-qualified leads get a call slot from this point forward','Post seat counter on WA status and Telegram channel: "X/20 founder seats filled"','Share first testimonial (voice note or screenshot) via WA broadcast to full list']},
+{day:'Day 18',t:['Call any webinar no-shows — brief, no-pressure check-in: "Hey, you registered but couldn\'t make it — want a 2-min summary?"','Continue calls — track every objection you hear, look for patterns','Brief FMAs on post-webinar follow-up script — adjust based on real objections from your calls']},
+{day:'Day 19',t:['Personally message each mentor: "How many from your network outreach converted? Any leads to escalate?"','Escalate any lead FMAs couldn\'t close — take the call yourself','Update seat counter: use genuine scarcity. If below 12 filled, create urgency post.']},
+{day:'Day 20',t:['Begin academic planning with Farhad: confirm which 4–5 subjects start in April, faculty slots confirmed','Send enrolled students a personal welcome message — not a template, something genuine for each one','Start thinking about the second webinar for early bird tier if needed']},
+{day:'Day 21',t:['Week 3 review: total enrolled, revenue in, cost coverage status — are we at or past 30 students?','If below 20 enrolled: double FMA outreach, plan second webinar within 5 days','If above 20: announce early bird opening and move to close 30 more seats']}
+]},
+{num:4,days:'22–30',theme:'Compound & next cohort',d:[
+{day:'Day 22',t:['Announce founder\'s cohort closed — even if not all 20 filled — the cap is the cap. Open early bird at ₹4,499. [KEY]','Brief all enrolled students on referral mechanic: ₹500 WA credit per enrolled referral','Continue calls on early bird pipeline: 10–12/day']},
+{day:'Day 23',t:['10-minute personal welcome call with every enrolled founder cohort student — no agenda, just a check-in','Confirm faculty schedule for April — all subjects confirmed and paid?','FMA review: top performers get more leads. Underperformers get a script coaching session.']},
+{day:'Day 24',t:['Host a live "AMA with mentor" on Telegram community — open to non-enrolled leads — this creates FOMO [KEY]','Calls continue on early bird pipeline','Personally invite your 10 most fence-sitting leads to attend the AMA']},
+{day:'Day 25',t:['Program first session — attend yourself, not to run it, but to show students you\'re present','Capture the energy (with permission): share 20-sec clip on WA status and hand to Saket for a Reel','This is the most powerful content you will ever produce — it\'s proof the product is real']},
+{day:'Day 26',t:['Second wave: mentors send personal messages to secondary contacts (friends of friends)','FMAs follow up on all unconverted leads from the past 3 weeks — don\'t abandon stale leads','Review academic quality with Farhad: first sessions delivered as promised?']},
+{day:'Day 27',t:['Calls: close remaining early bird pipeline','Brief Khushi on preclinical ₹999 product teaser content — start gauging interest in Telegram community','Calculate where you stand: enrolled count, revenue, cost covered? Surplus?']},
+{day:'Day 28',t:['Full financial review: revenue collected, costs committed, surplus or deficit position','Pay FMA commissions on time — even a single delayed payment will destroy trust and retention','Send 3-question NPS form to all enrolled students']},
+{day:'Day 29',t:['Gather all testimonials — screenshots, voice notes, written. Brief Saket on which ones to feature in Reels.','Plan next 30 days: month 2 distribution strategy with Saket and Khushi','Mentor performance check: who\'s engaged, who needs a nudge?']},
+{day:'Day 30',t:['Full 30-day team review call — what worked, what didn\'t, what changes for month 2','Total target: 54+ students enrolled, ₹2L+ revenue, all costs covered','Celebrate publicly with the team — momentum is a resource and recognition compounds it']}
+]}
+]},
+
+{id:'saket',name:'Saket',role:'Marketing Director',weeks:[
+{num:1,days:'1–7',theme:'Content foundation & Reels engine',d:[
+{day:'Day 1',t:['Audit @saketiology and Synapto Instagram — which posts got most reach, saves, profile visits? Document it.','Plan 30-day content calendar — minimum 4 Reels per week, topic and hook written in advance','Write scripts for the first 5 Reels using the hook → insight → CTA structure']},
+{day:'Day 2',t:['Shoot Reel 1: "The FMGE study plan no one tells you about" — your face, talking to camera, no production needed [PRIORITY]','Identify 10 large FMGE/medical education accounts to comment on this week','Set up Instagram Stories templates: polls, countdowns, Q&A stickers ready to go']},
+{day:'Day 3',t:['Edit and post Reel 1. Reply to every comment within 2 hours — engagement drives reach.','Comment on 3 large FMGE accounts — 2–3 line genuine insights, not "great post"','Shoot Reel 2: first mentor intro — ideally the highest scorer. Give them exact speaking points.']},
+{day:'Day 4',t:['Post Reel 2. Push it to Stories immediately after posting.','Story poll: "Targeting FMGE December 2026?" — screenshot every YES voter, send names to Khushi for WA follow-up [KEY]','Shoot Reel 3: "What Marrow won\'t tell you about FMGE prep" — challenge a belief students hold']},
+{day:'Day 5',t:['Post Reel 3. Comment on 5 more FMGE accounts today.','DM anyone who saved or shared any Reel this week — introduce yourself personally, no pitch','Brief 2–3 mentors on recording their own personal Reels — give them the exact format (30-45 sec, one insight, their score)']},
+{day:'Day 6',t:['Shoot Reel 4: Behind the scenes — the preparation, the team, the product taking shape','This Reel should feel like you\'re pulling back the curtain, not promoting']},
+{day:'Day 7',t:['Post Reel 4. Review week 1 analytics: which Reel drove most profile visits? Replicate that hook in week 2.','Report to Kabir: follower growth, reach, saves, link clicks, DMs received']}
+]},
+{num:2,days:'8–14',theme:'Webinar promotion wave',d:[
+{day:'Day 8',t:['Shoot 2 webinar promo Reels: "what you\'ll learn" angle + "why this is different from coaching" angle','Post first webinar promo Reel. CTA: link in bio for registration. Start daily Stories countdown.']},
+{day:'Day 9',t:['Post second webinar promo Reel.','Story: "3 questions your FMGE prep needs to answer. I\'ll cover all 3 in the free session."','Comment on 5 more accounts — increase your presence across the ecosystem']},
+{day:'Day 10',t:['Feature a mentor in Stories — Q&A format: "I asked [name] who scored 189 how they approached Pharmacology. Here\'s what they said." [KEY]','Shoot Reel 5: personal authority-building — "If I was starting FMGE prep today, here\'s exactly what I\'d do in month 1"']},
+{day:'Day 11',t:['Post Reel 5.','Story: registration number + scarcity — "54 people registered already. Free session. Link in bio."','Shoot Reel 6: second mentor intro — different subject, different score, different approach']},
+{day:'Day 12',t:['Post Reel 6.','Day-before-webinar Story series: agenda preview, who should attend, what you\'ll leave with','DM everyone who\'s engaged with webinar content but hasn\'t registered — personal message']},
+{day:'Day 13',t:['Stories every 2–3 hours today — last push before webinar','Post a "see you tomorrow" short video on Stories','Send Kabir a list of your 5 hottest Instagram leads (high saves, DM inquiries) for personal outreach']},
+{day:'Day 14',t:['Webinar day: go Live on Instagram 30 minutes before webinar to drive last-minute registrations','Stories during the webinar: key quotes, live moments, "join now" CTA','After webinar: "Missed it? Here\'s what we covered" Stories — drive to Telegram/WA']}
+]},
+{num:3,days:'15–21',theme:'Social proof & enrollment content',d:[
+{day:'Day 15',t:['Post webinar recap Reel within 24 hours — 60 seconds, "the most important thing from yesterday\'s session"','This Reel pulls in people who missed the webinar and re-engages people who attended but didn\'t enroll']},
+{day:'Day 16',t:['First testimonial content: use voice note from a free-seed student — post as a Reel with subtitles over their audio','Story: "Founder\'s cohort: X/20 seats filled" — real number, update it daily']},
+{day:'Day 17',t:['Shoot and post the "program explainer" Reel: 45 seconds, exactly what the student gets — mentor layer, faculty, execution [KEY]','This is your clearest sales Reel of the month — it should answer "what do I actually get?"']},
+{day:'Day 18',t:['Seat counter Story update every single day this week — even if it moves by 1','Reply to every comment from the past 3 days — don\'t let comments go cold','Review mentor Reels they\'ve shot — give feedback, help them sharpen the hook']},
+{day:'Day 19',t:['Behind the scenes Reel: first session happening — 30-second clip with student permission','This is your most powerful content type right now. It makes the product real to strangers.']},
+{day:'Day 20',t:['Reel: "Here\'s what week 1 inside Synapto looks like" — show the session, mentors, the accountability structure','Story poll: "What\'s your biggest FMGE fear?" — DM every single person who responds']},
+{day:'Day 21',t:['Week 3 analytics: which posts drove the most DMs, link clicks, WA inquiries?','Batch-shoot 4 Reels for week 4 today: testimonial, session highlight, mentor spotlight, referral announcement']}
+]},
+{num:4,days:'22–30',theme:'Referral, session content & compounding',d:[
+{day:'Day 22',t:['Announce early bird pricing: "Founder\'s cohort closed. Early bird open — ₹4,499 for next 30 seats." — Reel + Story [KEY]','Frame it as a reward for action-takers, not as desperation. Tone matters enormously here.']},
+{day:'Day 23',t:['Student journey post: one enrolled student\'s story told authentically (with permission)','This content type will be your highest-converting at this stage — real person, real decision, real reason']},
+{day:'Day 24',t:['Mentor spotlight Reel #3 — third mentor, different subject, different angle','Post about the Telegram AMA happening — drive Instagram followers to the Telegram community']},
+{day:'Day 25',t:['Referral announcement Reel: "Refer a friend who enrolls, you get ₹500 back. Simple." — clean, shareable, direct','Tag enrolled students in Stories — make them feel like they\'re part of something visible']},
+{day:'Day 26',t:['Take your single best-performing Reel of the month — repurpose it as a carousel post for new reach format','Comment blitz: 10 FMGE-adjacent accounts today — keep the external presence compounding']},
+{day:'Day 27',t:['Session highlight content: 20–30 seconds of a real teaching moment from a live session — highest-converting content type','This post will drive more DMs than any promotional Reel you\'ve made']},
+{day:'Day 28',t:['Analytics deep-dive: document which Reel hooks, formats, and subject topics performed best this month','This data becomes the content strategy for month 2 — base it on evidence, not intuition']},
+{day:'Day 29',t:['Batch-shoot week 5 content. Share analytics summary with Kabir and Khushi.']},
+{day:'Day 30',t:['30-day audit: total Reels posted, cumulative reach, DMs received, profile visits, link clicks','Present to Kabir: which content type should dominate month 2?']}
+]}
+]},
+
+{id:'khushi',name:'Khushi',role:'Community & Distribution',weeks:[
+{num:1,days:'1–7',theme:'Platform setup & warm network activation',d:[
+{day:'Day 1',t:['Set up Synapto Telegram channel (broadcast, you post, they receive) + separate Synapto community group (invite-only — DM to join) [KEY]','Design 3 Telegram content templates: insight post / mentor voice / myth-busting — consistent format from day 1','Start compiling WhatsApp broadcast list: gather contacts from all team members — target 200+ before Day 3']},
+{day:'Day 2',t:['Write first 5 Telegram insight posts — Farhad provides the academic content, you rewrite it in conversational tone','Set up WhatsApp Community: "FMGE Dec 2026 — Synapto" — invite Kabir\'s warmest contacts first','Design the "FMGE April–December Subject Roadmap" PDF — Farhad gives you the data today [KEY]']},
+{day:'Day 3',t:['Send first WhatsApp broadcast: free subject roadmap PDF — to the full list you\'ve built','Post first Telegram insight to the channel','Personally welcome every new Telegram community member with a voice note — not a text message']},
+{day:'Day 4',t:['Map the Telegram ecosystem: list top 15 FMGE groups by member count and activity — share this map with Kabir and FMAs','Coordinate with one mentor for a 60-sec audio insight — post it to Telegram channel today as the "mentor voice" format','Post 3–4 WhatsApp statuses: study tips + "who\'s targeting FMGE December this year?"']},
+{day:'Day 5',t:['Post second Telegram insight. Note which format (text, voice, image) got most engagement.','For WA contacts who viewed your status 3+ times: DM them directly — they\'re watching you','Send Saket a list of Instagram poll YES-voters for his follow-up DMs']},
+{day:'Day 6',t:['Audit WA Community: remove anyone who isn\'t an FMGE student or clearly relevant — keep it clean and high-quality','Post third Telegram insight','WA broadcast #2: "Free FMGE strategy session coming — reply to save your spot" — measure reply rate']},
+{day:'Day 7',t:['Week 1 metrics: Telegram channel subscribers, community members, WA community size, broadcast reply rate','Report to Kabir: what content type got the most response so far?']}
+]},
+{num:2,days:'8–14',theme:'Webinar engine & FMA onboarding',d:[
+{day:'Day 8',t:['Create the webinar registration Google Form — 3 fields max: name, WhatsApp number, "are you targeting Dec 2026?"','Share the registration link with Saket for Instagram CTA and post it on Telegram channel']},
+{day:'Day 9',t:['One-time webinar invite in each of the 15 external Telegram groups — craft each message to match the group\'s tone, not a copy-paste [KEY]','Coordinate all mentors: each sends webinar invite to their personal WA networks today','Track registration count — give Kabir a daily update number']},
+{day:'Day 10',t:['Create "what you\'ll learn" visual for WA status — simple text card, no design required','Telegram: tease one webinar insight — "One thing we\'ll cover: why your subject sequence matters more than your resource"']},
+{day:'Day 11',t:['FMA onboarding: hand each FMA the Telegram group map, WA outreach script, intake form link, and CRM Google Sheet [KEY]','Create FMA tracking sheet: FMA name / leads contacted / responses / intake forms sent / calls booked / enrollments','QA the first 5 messages from each FMA before they send them — tone check is critical']},
+{day:'Day 12',t:['WA status daily countdown: "Webinar in X days — [date and time]"','Telegram: coordinate a mentor to post "why I\'m mentoring FMGE students this year" — personal, not promotional','Monitor FMA activity log daily — flag anything concerning to Kabir immediately']},
+{day:'Day 13',t:['WA broadcast to full list: final webinar reminder with registration link','Personally voice-note every registrant who\'s confirmed: "Really looking forward to seeing you tomorrow" — 10 seconds each','Telegram: post the webinar agenda — "Here\'s what we\'ll cover tomorrow"']},
+{day:'Day 14',t:['Webinar morning: WA blast, Telegram post, 3 WA status updates — all go out before 10am','During webinar: Telegram-post 3 key quotes live — draws in people who aren\'t registered','After webinar: collect the attendee list, distribute follow-up tasks to FMAs with priority labels']}
+]},
+{num:3,days:'15–21',theme:'Testimonials, enrollment support & FMA management',d:[
+{day:'Day 15',t:['During webinar: manage all incoming WA and Telegram traffic — "how do I enroll?" gets immediate payment link','After webinar: post the key highlights to Telegram channel within 2 hours','Distribute webinar attendee list to FMAs with each person\'s expressed interest level']},
+{day:'Day 16',t:['Reach out to each free-seed student personally: request a 30-second voice note testimonial — give them the exact prompt: "What was your prep like before, and what changed?"','Post first testimonial on WA status before end of day','Telegram: "Founder\'s cohort open — 20 seats — link in bio"']},
+{day:'Day 17',t:['Target: collect 3 testimonials this week in total. Format each one (audio transcript, quote card, or audio file) and give to Saket.','WA broadcast: testimonial + live seat counter — "12 seats remaining"','Telegram: daily seat counter post — make it feel like it\'s moving']},
+{day:'Day 18',t:['FMA coordination check: which leads haven\'t been followed up? Who needs to be escalated to Kabir?','WA status: 3–4 updates today — session happening, mentor face, seat counter','Reply to every Telegram community message within 2 hours today — set the standard for response quality']},
+{day:'Day 19',t:['Personal WA message to every community member who hasn\'t responded to any outreach in 2 weeks: "Hey, checking in — where are you with FMGE prep?"','Every person who responds goes into the intake form pipeline immediately']},
+{day:'Day 20',t:['Design the student "welcome kit" PDF: what to expect in month 1, session schedule, mentor contacts, first week study plan [KEY]','Send welcome kit to all enrolled students via WA — personal note with it, not just the file']},
+{day:'Day 21',t:['FMA weekly review: leads generated per FMA, intake forms completed, calls booked, enrollments, conversion rate','Flag underperformers to Kabir with data. Note your top performer and what they\'re doing differently.','Telegram analytics: which posts got most forwards and new channel joins?']}
+]},
+{num:4,days:'22–30',theme:'Referral system & next cohort prep',d:[
+{day:'Day 22',t:['Set up referral tracking: each enrolled student gets a unique referral code — simple Google Sheet with code + credited enrollments [KEY]','WA broadcast to enrolled students: "Refer a friend who enrolls — you get ₹500 credit. Here\'s your code."','Telegram: announce early bird pricing']},
+{day:'Day 23',t:['Personal outreach to every enrolled student: "Do you know anyone targeting FMGE Dec? We\'d love to reach them."','WA status: "Early bird open — ₹4,499. X seats remaining." — update daily','Monitor referral tracking sheet — add every referred contact to FMA outreach pipeline immediately']},
+{day:'Day 24',t:['Telegram community quality check — are conversations healthy and on-topic?','Post AMA announcement: "Free mentor AMA this week — drop your questions below"','Host or moderate the AMA — keep energy high, make non-enrolled observers feel the quality']},
+{day:'Day 25',t:['First session happening — get permission to share a real-time "session is live" WA status','This single update creates the most FOMO of anything you\'ll post this month','Collect student feedback informally after session 1 — voice note or quick poll']},
+{day:'Day 26',t:['FMA commission due this week — calculate it accurately, tell Kabir to pay on time','Update FMA scripts based on the most common objections heard across all conversations this month','Note any FMA who should be trusted with more responsibility in month 2']},
+{day:'Day 27',t:['Start building content for the preclinical ₹999 product teaser — Telegram post gauging interest: "Targeting FMGE but still in 3rd year? Drop a 1 in comments."','WA Community: introduce the concept, see the response']},
+{day:'Day 28',t:['Compile 30-day community metrics: Telegram subscribers, WA community size, broadcast list size, estimated engagement rate','Document what worked for FMAs and what didn\'t — this becomes the FMA training manual for month 2']},
+{day:'Day 29',t:['Send NPS feedback message to all enrolled students: 3 questions, keep it under 2 minutes to fill','Compile responses and share with Kabir and Farhad']},
+{day:'Day 30',t:['30-day report to Kabir: leads generated by platform, qualified leads, enrollment contribution, FMA performance table','Recommendation for month 2 community strategy — one clear priority, not a list of ten things']}
+]}
+]},
+
+{id:'farhad',name:'Farhad',role:'Academic Director',weeks:[
+{num:1,days:'1–7',theme:'Academic architecture & resources',d:[
+{day:'Day 1',t:['Finalize the 19-subject calendar: which subject is covered in which month from April to December — with time allocation','Create subject priority list per subject: top 5 high-yield topics and 3 topics students waste time on [KEY]','Brief all mentors on their subject assignment and what a "Synapto-style session" looks like']},
+{day:'Day 2',t:['Write all content for the "FMGE April–December Subject Roadmap" PDF — this is the hero free resource [KEY]','Practical: subject sequence, hours per subject, resource recommendations, what to skip','Hand content to Khushi for design today — it must be ready to broadcast by Day 3']},
+{day:'Day 3',t:['Write 5 Telegram insight posts for Khushi to post — one per major subject area, each should be concrete and actionable','Format: "Here\'s how I\'d approach [Subject] for FMGE. [Specific week-by-week plan]. [What to skip]."','These posts demonstrate that Synapto knows what it\'s talking about — they\'re your academic credibility proof']},
+{day:'Day 4',t:['Brief each mentor (15 min per call, coordinate with Kabir): what does a Synapto session look like? Create a simple session template.','Template: objectives → high-yield topics → common student mistakes → MCQ approach → Q&A','Confirm each mentor\'s availability for their specific subject window — get written confirmation']},
+{day:'Day 5',t:['Coordinate with Saket: record 3 mentor intro videos today — give each mentor their exact speaking points before recording','Each mentor: 30–45 seconds, "I scored X. Here\'s the one thing I did differently in [subject]."','Review recordings — they must be specific, not generic. "Study hard" is not acceptable.']},
+{day:'Day 6',t:['Create the 60-minute webinar slide deck for Kabir [KEY]','Structure: 10 min (why most FMGE students fail) + 20 min (the 9-month subject roadmap) + 15 min (what mentorship changes) + 15 min (Q&A + program intro)','Send to Kabir for review today']},
+{day:'Day 7',t:['Finalize which subjects start in April — first 4–5 based on the logical study sequence','Call each faculty member for the April subjects — confirm their slot, confirm payment terms','Send Kabir a faculty confirmation status report: confirmed / pending / at risk']}
+]},
+{num:2,days:'8–14',theme:'Webinar content & mentor calibration',d:[
+{day:'Day 8',t:['Write the 3 intake form questions — send to Kabir for wording review','Suggested: "Current prep stage (not started / started / midway)? Biggest thing stopping you from scoring 180+? Why do you think you need mentorship?"','These questions must predict intent — not be generic']},
+{day:'Day 9',t:['Create "subject quick guides" — 1 page per subject, high-yield format, for the top 5 highest-impact FMGE subjects','These become free resources distributed via WA and Telegram and act as proof of depth','Hand to Khushi for WA broadcast by Day 10']},
+{day:'Day 10',t:['Create the "Session Zero" agenda: what happens in the very first session of the founder\'s cohort? [KEY]','Session Zero sets the entire tone — it should cover: orientation, the 9-month roadmap walkthrough, how to use your mentor, expectations','Brief the mentor who will lead Session Zero']},
+{day:'Day 11',t:['Fact-check all content Saket and Khushi are posting — every academic claim must be accurate','Provide Saket with 3 Reel topics for next week based on what students actually get wrong in FMGE — from your knowledge','These Reel topics should come from real student failure patterns, not general advice']},
+{day:'Day 12',t:['Run a "mentor calibration session" — all 14 mentors on a 1-hour call [KEY]','Cover: what Synapto promises students, how each session contributes to that promise, the quality bar','Standardize session format — students must have a consistent experience across all 19 subjects']},
+{day:'Day 13',t:['Full webinar run-through with Kabir — walk the entire 60 minutes together','Identify any weak slides, sharpen the subject roadmap section — this is the most important 20 minutes of the webinar','Prepare Q&A: list the 10 most likely questions and your precise answers']},
+{day:'Day 14',t:['Confirm April session slots with all mentors one final time — no ambiguity','Create the student-facing "April study calendar" — hand to Khushi for welcome kit inclusion','This calendar should be specific: subject, date, mentor name, session duration, what to prepare']}
+]},
+{num:3,days:'15–21',theme:'Program launch & quality control',d:[
+{day:'Day 15',t:['Present at webinar: 20-minute "The FMGE 9-month subject strategy" segment [KEY]','Be specific: name the subjects, give the logic behind the sequence, give the exact time allocation','Stay for full Q&A — your academic specificity is the most trust-building thing in the entire webinar']},
+{day:'Day 16',t:['Brief mentors: "Students have now seen the roadmap. Your first session must deliver exactly that quality level."','Create a mentor briefing note for this week: what to say in their personal WA outreach about the program']},
+{day:'Day 17',t:['Create the "what to study / what to ignore" guide for each April subject — specific, not general [KEY]','This is a core product deliverable. Students must feel on Day 1 that Synapto already saved them 3 weeks of wasted time.','Example: "Anatomy — prioritize upper limb nerve injuries, brachial plexus, dermatomes. Skip detailed embryology except these 3 specific topics."']},
+{day:'Day 18',t:['Conduct a "mentor readiness check": each mentor confirms their session content for their April slot','Any mentor who isn\'t confident — support them with the session template and a 30-min prep call','Create test series schedule: when are mock tests, which subjects, how many questions']},
+{day:'Day 19',t:['Quality-check the first pilot sessions (free-seed students): were mentors on point? Did they follow the format?','Collect informal student feedback — what was most helpful? What was missing?','Adjust the session template if there\'s a consistent gap']},
+{day:'Day 20',t:['Start architecting the QBank product structure: questions per subject, difficulty tiers, format — don\'t build it, just design it','One-pager: QBank product architecture — for Kabir to review']},
+{day:'Day 21',t:['Academic review with Kabir: is the product delivering on its promise? Any structural gaps identified?','Identify any subject where the mentor needs to be switched or supported with additional resources']}
+]},
+{num:4,days:'22–30',theme:'Quality, feedback & product refinement',d:[
+{day:'Day 22',t:['Attend or observe the first formal group session of the enrolled founder\'s cohort — quality control','You are watching for: does the mentor follow the template? Are students engaged? Is the depth right?','Note anything that doesn\'t match what was promised in the webinar']},
+{day:'Day 23',t:['Create the month 2 study schedule for enrolled students — ready before month 2 starts','Hand to Khushi for WA distribution. Students need to see 2 weeks of plan ahead at all times.']},
+{day:'Day 24',t:['Mentor performance check: which mentors are getting strong student response? Which ones are getting quiet rooms?','Flag any underperforming mentors to Kabir with specifics — not vibes, but observable behavior']},
+{day:'Day 25',t:['Queue the next 4 Telegram insight posts for Khushi — go deeper now. The audience has seen the basics.','Write "common FMGE mistakes by subject" post series — these perform exceptionally well']},
+{day:'Day 26',t:['Begin architecting the preclinical ₹999/year product: what does the academic structure look like for 2nd–3rd year students?','It should be simpler than FMGE: monthly live sessions + curated resources. Not full mentorship.','One-pager: preclinical product academic structure — for Kabir review']},
+{day:'Day 27',t:['Review enrolled student academic feedback from the NPS form Khushi sent','What do students find most and least valuable? This is your product roadmap — take it seriously','Adjust month 2 sessions based on the feedback, don\'t ignore it']},
+{day:'Day 28',t:['Begin creating the "what to ignore" master list for all 19 subjects — this is landmark academic IP [KEY]','When distributed, this becomes your single most powerful lead magnet and credibility proof','Start with the 5 April subjects — complete the rest over the following 2 weeks']},
+{day:'Day 29',t:['Final confirmation: all April mentors confirmed, slots locked, students have the calendar','Any last-minute gaps? Fix them before month 2 launch']},
+{day:'Day 30',t:['30-day academic review: sessions delivered, student satisfaction scores, mentor performance summary, product gaps identified','Write a 1-page "academic product improvement plan" for month 2 and present to Kabir']}
+]}
+]},
+
+{id:'mentors',name:'Mentors',role:'13–14 Mentors (collective)',weeks:[
+{num:1,days:'1–7',theme:'Network activation & content',d:[
+{day:'Day 1',t:['Attend team briefing call — understand the 30-day plan, your role, compensation structure','Confirm subject assignment and April–December availability in writing to Farhad']},
+{day:'Day 2',t:['Send 10–15 personal WhatsApp messages to your own network — batchmates, juniors, FMGE-bound contacts [KEY]','Use the script Kabir provides, but personalize every message — no mass-paste','"I\'m mentoring FMGE students this year through a program. If you know anyone targeting December, I can share more details."']},
+{day:'Day 3',t:['Join 2 Telegram groups relevant to your assigned subject — start answering questions under your own name','No mention of Synapto yet — build your personal presence first. People need to recognize your name.']},
+{day:'Day 4',t:['Record your 30–45 second personal Reel — Saket briefs you on the format','Script: "I scored [X] in FMGE. Here\'s the one thing I did differently in [your subject]." Be specific.','Send the recording to Saket — he edits and posts it']},
+{day:'Day 5',t:['Follow up on Day 2 WA contacts who responded — keep the conversation going','If someone expresses genuine interest in the program — pass their contact directly to Kabir or an FMA. Do not try to close yourself.']},
+{day:'Day 6–7',t:['Continue Telegram group participation — 2–3 genuine answers per day','Second wave of personal WA outreach — secondary contacts (college friends of friends who might be FMGE-bound)']}
+]},
+{num:2,days:'8–14',theme:'Webinar support & second-wave outreach',d:[
+{day:'Day 8–10',t:['Send the webinar invite to your personal network — Kabir provides the exact message text','Goal: each mentor drives 5–10 registrations from their own personal contacts','In Telegram groups, start mentioning Synapto naturally when someone asks for structured resources']},
+{day:'Day 11',t:['Attend FMA onboarding session as "product expert" — answer FMA questions about what the program is actually like','Your presence in this session makes FMAs feel connected to real academic quality — it matters']},
+{day:'Day 12–13',t:['Second personal Reel if willing — different angle from the first. Or post on your own Instagram Stories.','Personal WA outreach to secondary contacts — now you can say "I\'m a mentor in a program with 30+ students enrolling"']},
+{day:'Day 14',t:['Attend the webinar — be present and visible as participants','Kabir introduces you briefly during the webinar. 14 high-scorers visible at once is powerful social proof.']}
+]},
+{num:3,days:'15–21',theme:'First sessions & testimonial creation',d:[
+{day:'Day 15',t:['Webinar: 30-second personal intro if called upon — name, score, subject you\'re mentoring','Your visible presence at the webinar is worth more than any slide in the deck']},
+{day:'Day 16–18',t:['Conduct sessions with free-seed students — these are your proof-of-concept sessions [KEY]','Quality over length: one excellent 45-minute session matters more than three average ones','Give Saket permission to clip 20–30 seconds of session footage for a Reel — this creates the most powerful content']},
+{day:'Day 19–20',t:['Share your honest experience on your personal WA status: "First week mentoring FMGE students. Here\'s what I noticed about how they\'re approaching prep..."','Authentic, personal, written as if to your own friends — this converts your network better than any promotional post']},
+{day:'Day 21',t:['Check in with Farhad: are you aligned with the session template? Any content concerns?','Share what topics students are asking most about — this improves the program for everyone']}
+]},
+{num:4,days:'22–30',theme:'Formal sessions & referral asks',d:[
+{day:'Day 22–25',t:['Begin formal sessions with enrolled founder\'s cohort students — this is what they paid for [KEY]','Follow the session template: objectives → key topics → common mistakes → MCQ approach → Q&A','Keep energy high — enthusiasm is contagious and students talk about their sessions to their batchmates']},
+{day:'Day 26–27',t:['Ask each enrolled student directly: "Do you have a batchmate also targeting December?"','A referral ask from their own mentor converts at a dramatically higher rate than any marketing','Pass every referral contact to the FMAs — don\'t try to manage it yourself']},
+{day:'Day 28–30',t:['Continue sessions — maintain quality, don\'t let momentum slip','Send session feedback to Farhad after each session: what did students engage with most? What questions came up repeatedly?','Post at least one more personal Reel or WA status about what you\'re observing as a mentor']}
+]}
+]},
+
+{id:'fma',name:'FMAs',role:'Frontline Associates',weeks:[
+{num:1,days:'1–7',theme:'Recruitment, onboarding & first messages',d:[
+{day:'Day 1–2',t:['Kabir and Khushi identify FMA candidates — target 4–6 people','Ideal profile: FMGE-aware (past students, medical community), strong communicators, self-motivated, comfortable with sales conversations']},
+{day:'Day 3',t:['FMA interviews (30 min each): assess communication quality, FMGE knowledge, motivation, hunger','Select top 4–6. Brief them: role, commission structure (3–5% per enrollment they close), what month 1 success looks like [KEY]']},
+{day:'Day 4–5',t:['2-hour onboarding session led by Khushi — attend all of it [KEY]','Covered: product deep-dive (pricing, what students get, the mentor layer, faculty), ideal student profile, the 4-step outreach flow (DM → intake form → async voice note → call booking), top 5 objections and how to handle each, CRM Google Sheet — how to log every single conversation']},
+{day:'Day 6–7',t:['Send your first 10 outreach WA messages each — Khushi reviews before you send them','Goal: get the tone right before you scale. Quality first, volume second.','Track every response in the CRM sheet from day one — no exceptions']}
+]},
+{num:2,days:'8–14',theme:'Full outreach & lead qualification',d:[
+{day:'Day 8',t:['Go live at full volume: 20–30 outreach WA messages per FMA per day [KEY]','Sources: Telegram group members, Instagram followers who engage with Synapto content, referrals from mentors','Log every conversation in the CRM sheet the same day you start it']},
+{day:'Day 9–10',t:['Qualify every respondent using the intake form link — only those who complete it get a call slot with Kabir or a mentor','Sort leads into 3 buckets: high intent (book call now), medium intent (send webinar invite), low intent (add to Telegram community)','Daily update to Khushi: conversations started, responses received, intake forms completed, calls booked']},
+{day:'Day 11',t:['Attend FMA group check-in — 30 minutes with Khushi','Share the real objections you\'re hearing. Refine your scripts based on actual conversation data, not assumptions.','Invite all "medium intent" leads to the webinar — frame it as a personal recommendation, not a broadcast']},
+{day:'Day 12–13',t:['Focus on booking calls for the post-webinar enrollment window (April 16–20)','For anyone who says "tell me more": send an async voice note first — "Happy to explain. Here\'s the 2-minute version..."','Then follow with: "If this sounds like what you\'re looking for, I can connect you directly with the founder for a 15-min call."','Target: 5+ calls booked per FMA by Day 14']},
+{day:'Day 14',t:['Pre-webinar push: personal WA message to every medium-intent lead — not a broadcast, a personal note from you','"Hey [name], the free FMGE session is tomorrow — I think you\'d find it useful based on what you told me"','Update the full CRM: current status of every lead']}
+]},
+{num:3,days:'15–21',theme:'Post-webinar enrollment push — heaviest week',d:[
+{day:'Day 15',t:['Webinar day: handle all incoming WA messages during and after the session — immediate response to anyone asking how to enroll','Any "I want to join" → send payment link + personal note within 5 minutes','Book 5+ calls each for the next 3 days — from webinar attendees who expressed interest']},
+{day:'Day 16–18',t:['This is the highest-leverage period of the entire month [KEY]','For every webinar attendee who didn\'t enroll: personal WA follow-up within 24 hours','Exact opener: "[Name], what did you think of the session? Was there anything that stopped you from joining?"','Listen to the objection. Address it. If it\'s complex — escalate to Kabir immediately, don\'t lose the lead']},
+{day:'Day 19',t:['Follow up on every high-intent lead who still hasn\'t enrolled — what is the actual blocker?','Price objection: "We have a split option — ₹2,500 now, ₹2,500 in July. That\'s less than ₹280/month for 9 months of mentorship."','Trust objection: share a mentor voice note or session clip that addresses the specific doubt they raised']},
+{day:'Day 20',t:['Referral angle: for every student who just enrolled, message them within 24 hours','Script: "Really glad you joined! Quick question — do you know anyone else in your batch targeting December? We have a referral program."','Add every referral contact to your outreach pipeline and start immediately']},
+{day:'Day 21',t:['Week 3 self-review: total conversations, intake forms, calls booked, enrollments closed, conversion rate','Commission earned this week — calculate it yourself and share with Khushi for verification','Identify the single outreach message that got the most responses — use it as your new default']}
+]},
+{num:4,days:'22–30',theme:'Referral loop & pipeline management',d:[
+{day:'Day 22–24',t:['Activate referral pipeline: personal message to every enrolled student from you — "Hey [name]! Do you know anyone in your batch targeting FMGE December? We\'d love to reach out." [KEY]','Log every referral contact and begin outreach within 24 hours of receiving — don\'t sit on warm leads']},
+{day:'Day 25–27',t:['Follow up on every unconverted lead from the past 3 weeks — don\'t abandon them','Some people need 5–6 touchpoints before they decide. Be persistent, not pushy.','Re-share any strong new testimonial or live session clip that might shift their thinking']},
+{day:'Day 28',t:['Commission payout from Kabir — Khushi calculates, Kabir pays','This must be on time. A delayed first payment destroys trust and motivation. If it\'s right, you\'ll keep your best FMAs long-term.']},
+{day:'Day 29–30',t:['FMA self-review with Khushi: your conversion rate at each stage (contacts → intake forms → calls → enrollments)','Where is your biggest drop-off? That\'s where to focus training in month 2.','Top-performing FMA: what are they doing differently? That becomes the new team standard']}
+]}
+]}
+];
+
+let active = 'kabir';
+let openW = {};
+members.forEach(m => openW[m.id] = 0);
+
+function renderTabs(){
+  document.getElementById('tabs').innerHTML = members.map(m =>
+    `<div class="tab${m.id===active?' active':''}" onclick="sel('${m.id}')">${m.name}<span class="tab-role">${m.role}</span></div>`
+  ).join('');
+}
+
+function renderContent(){
+  const m = members.find(x=>x.id===active);
+  document.getElementById('content').innerHTML = m.weeks.map((wk,wi)=>{
+    const isOpen = openW[active]===wi;
+    const dayRows = wk.d.map(d=>{
+      const tasks = d.t.map(t=>{
+        const isKey=t.includes('[KEY]'), isHigh=t.includes('[PRIORITY]');
+        const clean=t.replace(' [KEY]','').replace(' [PRIORITY]','');
+        return `<li>${clean}${isKey?'<span class="badge b-key">KEY</span>':''}${isHigh?'<span class="badge b-high">PRIORITY</span>':''}</li>`;
+      }).join('');
+      return `<div class="day-row"><div class="day-num">${d.day}</div><ul class="day-tasks">${tasks}</ul></div>`;
+    }).join('');
+    return `<div class="week-block">
+      <div class="week-header" onclick="tog(${wi})">
+        <span class="week-label" style="background:${WB[wi]};color:${W[wi]}">Week ${wk.num} · Days ${wk.days}</span>
+        <span class="week-theme">${wk.theme}</span>
+        <span class="week-toggle">${isOpen?'▲':'▼'}</span>
+      </div>
+      <div class="days-container${isOpen?' open':''}">${dayRows}</div>
+    </div>`;
+  }).join('');
+}
+
+function sel(id){active=id;renderTabs();renderContent();}
+function tog(wi){openW[active]=openW[active]===wi?-1:wi;renderContent();}
+
+renderTabs();renderContent();
+</script>
